@@ -51,5 +51,9 @@ app.*.map.json
 **/*.g.dart
 
 # Windows installer signing artifacts (generated locally, never commit —
-# see the "Packaging a Windows installer" section in README.md)
+# see the "Installing on Windows" section in README.md)
 windows/installer/
+
+# Built installer output (a build artifact, not source — download it from
+# GitHub Releases instead of building locally, or run `iscc` yourself)
+installer/output/

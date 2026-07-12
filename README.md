@@ -90,11 +90,28 @@ flutter test
 
 ## Installing on Windows (as a regular app, not a dev build)
 
-The app packages into an `.msix` — the modern Windows installer format, giving you a real Start Menu entry and uninstaller instead of a loose `.exe` folder. Since it's signed with a self-signed certificate (not an EV cert from a CA, which costs money and isn't worth it for a personal app), Windows won't trust it out of the box — you trust the certificate once, and installs work normally after that.
+Grab `BoulderingCompanion-Setup-<version>.exe` from the [latest release](https://github.com/brattynn/bouldering-companion/releases/latest), run it, and click through the installer — Start Menu entry, optional desktop shortcut, and a real uninstaller, no different from installing any other Windows app. It doesn't need administrator rights (it installs to your own user profile, not `Program Files`), so there's nothing to elevate.
 
-**1. Generate a signing certificate** (one-time, per machine you build on — keep the `.pfx` and its password out of version control):
+The one bit of friction: it's unsigned (no paid code-signing certificate for a personal project), so Windows SmartScreen will show a "Windows protected your PC" prompt the first time. Click **More info → Run anyway**. That's it — same one-time step as installing most indie/open-source Windows software.
+
+### Building the installer yourself
+
+Requires [Inno Setup](https://jrsoftware.org/isinfo.php) (free, no certificates or elevation involved):
+
+```bash
+flutter build windows --release
+iscc installer/bouldering_companion.iss
+```
+
+Output lands at `installer/output/BoulderingCompanion-Setup-<version>.exe`.
+
+<details>
+<summary>Alternative: a signed <code>.msix</code> package</summary>
+
+The project also supports packaging as a Microsoft Store-style `.msix`, which is more "correct" for Windows but requires generating and trusting a code-signing certificate — more setup for not much practical benefit on a personal machine, which is why Inno Setup is the default above. If you want it anyway:
 
 ```powershell
+# 1. Generate a signing certificate (one-time; keep the .pfx and its password out of version control)
 $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=brattynn" -KeyUsage DigitalSignature `
   -FriendlyName "Bouldering Companion" -CertStoreLocation "Cert:\CurrentUser\My" `
   -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
@@ -103,22 +120,18 @@ Export-PfxCertificate -Cert "cert:\CurrentUser\My\$($cert.Thumbprint)" -FilePath
 Export-Certificate -Cert "cert:\CurrentUser\My\$($cert.Thumbprint)" -FilePath "windows\installer\bouldering_companion.cer"
 ```
 
-**2. Build the signed package:**
-
 ```bash
+# 2. Build the signed package
 dart run msix:create --certificate-path windows/installer/bouldering_companion.pfx --certificate-password <your password>
 ```
 
-This produces `build/windows/x64/runner/Release/bouldering_companion.msix`.
-
-**3. Trust the certificate, then install** (in an **administrator** PowerShell — this is the one step that needs elevation, so it's yours to run, not something automated):
-
 ```powershell
+# 3. Trust the certificate, then install (needs an administrator PowerShell)
 Import-Certificate -FilePath "windows\installer\bouldering_companion.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 Add-AppxPackage -Path "build\windows\x64\runner\Release\bouldering_companion.msix"
 ```
 
-From then on, the `.msix` installs and updates like any signed app — double-click it, or re-run `Add-AppxPackage` after a rebuild.
+</details>
 
 ## Local-first, on purpose
 
