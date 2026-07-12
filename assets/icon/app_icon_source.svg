@@ -1,0 +1,47 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="outerCircle">
+      <circle cx="512" cy="512" r="500" />
+    </clipPath>
+  </defs>
+
+  <!-- Cream border ring -->
+  <circle cx="512" cy="512" r="500" fill="#F3E9D8" />
+
+  <g clip-path="url(#outerCircle)">
+    <!-- Base sky -->
+    <circle cx="512" cy="512" r="470" fill="#8B3A1F" />
+
+    <!-- Sunset rings, outer (darker terracotta) to inner (gold) -->
+    <circle cx="512" cy="470" r="430" fill="#A84A26" />
+    <circle cx="512" cy="470" r="360" fill="#C96B3F" />
+    <circle cx="512" cy="470" r="290" fill="#D9863F" />
+    <circle cx="512" cy="470" r="220" fill="#D9A544" />
+    <circle cx="512" cy="470" r="150" fill="#E8C579" />
+    <circle cx="512" cy="470" r="85"  fill="#F0DFA8" />
+
+    <!-- Mountain range silhouette -->
+    <path
+      d="M -20,900
+         L 90,760 L 150,810 L 230,690 L 300,760 L 420,560
+         L 512,300 L 610,540 L 700,700 L 770,640 L 850,780 L 920,720 L 1044,900
+         Z"
+      fill="#2A211C" />
+
+    <!-- Snow caps -->
+    <path d="M 512,300 L 560,410 L 528,395 L 545,450 L 500,430 L 512,300 Z" fill="#F3E9D8" />
+    <path d="M 300,760 L 340,690 L 320,700 L 345,650 L 365,690 L 300,760 Z" fill="#F3E9D8" />
+    <path d="M 700,700 L 665,635 L 685,645 L 662,600 L 645,640 L 700,700 Z" fill="#F3E9D8" />
+
+    <!-- Pine trees along the base -->
+    <g fill="#2A211C">
+      <path d="M 150,900 L 178,830 L 160,830 L 185,775 L 168,775 L 195,725 L 222,775 L 205,775 L 230,830 L 212,830 L 240,900 Z" />
+      <path d="M 800,900 L 826,838 L 810,838 L 833,788 L 818,788 L 842,742 L 866,788 L 851,788 L 874,838 L 858,838 L 884,900 Z" />
+      <path d="M 60,900 L 80,850 L 68,850 L 86,812 L 104,850 L 92,850 L 112,900 Z" />
+      <path d="M 920,900 L 940,852 L 928,852 L 946,816 L 964,852 L 952,852 L 972,900 Z" />
+    </g>
+  </g>
+
+  <!-- Outer ring stroke for definition -->
+  <circle cx="512" cy="512" r="497" fill="none" stroke="#2A211C" stroke-width="6" opacity="0.15" />
+</svg>

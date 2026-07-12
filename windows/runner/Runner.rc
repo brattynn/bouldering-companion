@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.bratt.boulderingcompanion" "\0"
-            VALUE "FileDescription", "bouldering_companion" "\0"
+            VALUE "CompanyName", "brattynn" "\0"
+            VALUE "FileDescription", "Bouldering Companion" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "bouldering_companion" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.bratt.boulderingcompanion. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 brattynn. All rights reserved." "\0"
             VALUE "OriginalFilename", "bouldering_companion.exe" "\0"
-            VALUE "ProductName", "bouldering_companion" "\0"
+            VALUE "ProductName", "Bouldering Companion" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
