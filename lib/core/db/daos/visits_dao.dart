@@ -88,6 +88,29 @@ class VisitsDao extends DatabaseAccessor<AppDatabase> with _$VisitsDaoMixin {
   Future<int> deleteVisit(int id) =>
       (delete(visits)..where((v) => v.id.equals(id))).go();
 
+  /// Starts a live visit (date = now) that routes can be added to as they're
+  /// climbed. Only one active visit is expected to exist at a time; callers
+  /// should check [watchActiveVisit] first and navigate into it instead of
+  /// calling this again.
+  Future<int> startVisit() {
+    return into(visits).insert(
+      VisitsCompanion.insert(date: DateTime.now(), isActive: const Value(true)),
+    );
+  }
+
+  /// Marks a visit as finished. The visit and its logged routes remain
+  /// fully editable afterward — this only affects the "in progress" UI state.
+  Future<bool> finalizeVisit(int id) {
+    return (update(visits)..where((v) => v.id.equals(id)))
+        .write(const VisitsCompanion(isActive: Value(false)))
+        .then((rows) => rows > 0);
+  }
+
+  Stream<Visit?> watchActiveVisit() {
+    return (select(visits)..where((v) => v.isActive.equals(true)))
+        .watchSingleOrNull();
+  }
+
   Stream<List<VisitLogEntry>> watchVisitLogs(int visitId) {
     final query = select(visitRouteLogs).join([
       innerJoin(routes, routes.id.equalsExp(visitRouteLogs.routeId)),

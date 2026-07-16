@@ -149,7 +149,21 @@ class _VisitSummaryCard extends ConsumerWidget {
     return Card(
       child: ListTile(
         onTap: onTap,
-        title: Text(formatDate(visit.date)),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(formatDate(visit.date)),
+            if (visit.isActive) ...[
+              const SizedBox(width: 8),
+              Chip(
+                label: const Text('In progress'),
+                visualDensity: VisualDensity.compact,
+                labelStyle: TextStyle(color: scheme.onPrimaryContainer),
+                backgroundColor: scheme.primaryContainer,
+              ),
+            ],
+          ],
+        ),
         subtitle: logsAsync.when(
           data: (logs) => Text(
             '${logs.length} route${logs.length == 1 ? '' : 's'} logged',

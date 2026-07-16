@@ -29,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.connection);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration {
@@ -42,6 +42,11 @@ class AppDatabase extends _$AppDatabase {
               QrCodeSlotsCompanion.insert(slotIndex: Value(i)),
           ]);
         });
+      },
+      onUpgrade: (m, from, to) async {
+        if (from < 2) {
+          await m.addColumn(visits, visits.isActive);
+        }
       },
     );
   }

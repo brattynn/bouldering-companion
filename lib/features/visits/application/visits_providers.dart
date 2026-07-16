@@ -17,6 +17,11 @@ final visitProvider = StreamProvider.autoDispose.family<Visit?, int>((
   return db.visitsDao.watchVisit(id);
 });
 
+final activeVisitProvider = StreamProvider.autoDispose<Visit?>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return db.visitsDao.watchActiveVisit();
+});
+
 final visitLogsProvider = StreamProvider.autoDispose
     .family<List<VisitLogEntry>, int>((ref, id) {
       final db = ref.watch(appDatabaseProvider);

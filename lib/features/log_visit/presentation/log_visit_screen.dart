@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Route;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:drift/drift.dart' show Value;
 
 import '../../../core/db/app_database.dart';
@@ -12,6 +13,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/log_entry_edit_dialog.dart';
 import '../../../core/widgets/v_rating_badge.dart';
 import '../../routes/application/routes_providers.dart';
+import '../../visits/application/visits_providers.dart';
 
 class LogVisitScreen extends ConsumerStatefulWidget {
   const LogVisitScreen({super.key});
@@ -60,6 +62,13 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
     setState(() => _draft.remove(routeId));
   }
 
+  Future<void> _startOrContinueVisit(Visit? active) async {
+    final db = ref.read(appDatabaseProvider);
+    final visitId = active?.id ?? await db.visitsDao.startVisit();
+    if (!mounted) return;
+    context.push('/visits/$visitId');
+  }
+
   Future<void> _saveVisit() async {
     if (_draft.isEmpty) return;
     setState(() => _saving = true);
@@ -94,6 +103,7 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
   @override
   Widget build(BuildContext context) {
     final routesAsync = ref.watch(routesListProvider);
+    final activeVisitAsync = ref.watch(activeVisitProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -102,6 +112,30 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
       ),
       body: Column(
         children: [
+          activeVisitAsync.when(
+            data: (active) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: FilledButton.icon(
+                onPressed: () => _startOrContinueVisit(active),
+                icon: Icon(active == null ? Icons.play_arrow : Icons.terrain),
+                label: Text(
+                  active == null
+                      ? 'Start Visit'
+                      : 'Continue Active Visit (${formatDate(active.date)})',
+                ),
+              ),
+            ),
+            loading: () => const SizedBox.shrink(),
+            error: (e, _) => const SizedBox.shrink(),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Text(
+              'Or log a past visit:',
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.calendar_today_outlined),
             title: Text(formatDate(_selectedDate)),

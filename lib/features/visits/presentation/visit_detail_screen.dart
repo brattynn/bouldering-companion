@@ -83,6 +83,10 @@ class VisitDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _finishVisit(BuildContext context, WidgetRef ref) async {
+    await ref.read(appDatabaseProvider).visitsDao.finalizeVisit(visitId);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visitAsync = ref.watch(visitProvider(visitId));
@@ -91,6 +95,11 @@ class VisitDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Visit'),
         actions: [
+          if (visitAsync.value?.isActive ?? false)
+            TextButton(
+              onPressed: () => _finishVisit(context, ref),
+              child: const Text('Finish Visit'),
+            ),
           IconButton(
             icon: Icon(
               Icons.delete_outline,
@@ -149,6 +158,7 @@ class _VisitDetailBody extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.calendar_today_outlined),
           title: Text(formatDate(visit.date)),
+          subtitle: visit.isActive ? const Text('In progress') : null,
           trailing: TextButton(
             onPressed: () => _changeDate(context, ref),
             child: const Text('Change'),
