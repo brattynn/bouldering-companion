@@ -18,7 +18,10 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
+        // Defensive against very short available heights (e.g. a small
+        // window with lots of other content above this list) — degrades to
+        // scrolling instead of a RenderFlex overflow.
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

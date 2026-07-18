@@ -33,6 +33,11 @@ final visitCountAllTimeProvider = StreamProvider.autoDispose<int>((ref) {
   return db.visitsDao.watchVisitCountAllTime();
 });
 
+final totalClimbTimeProvider = StreamProvider.autoDispose<int>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return db.visitsDao.watchTotalClimbTimeMinutes();
+});
+
 final visitCountYearProvider = StreamProvider.autoDispose.family<int, int>((
   ref,
   year,

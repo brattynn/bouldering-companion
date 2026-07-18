@@ -1,37 +1,44 @@
 import 'package:flutter/material.dart';
 
-/// Cozy retro palette derived from the app's reference mood image.
-/// Values are close approximations (no pixel-level color-picker was
-/// available against the source image) refined for WCAG AA contrast —
-/// see the theming polish pass for details.
+/// Cocoa / denim / chocolate palette (assets/cocoa-denim-chocolate-color-
+/// palette.avif). The five base hues are used as-is for the anchor roles;
+/// "Light"/"Dark" variants are derived by shifting HSL lightness to clear
+/// WCAG AA contrast (4.5:1) in whichever theme mode uses them — see
+/// app_theme.dart for how each role is wired into the ColorScheme.
 class AppColors {
   AppColors._();
 
-  // Primary — terracotta / rust. CTAs, FAB, primary buttons.
-  // Darkened from the initial #C1592F: at that lightness, cream text on
-  // top only cleared ~3.7:1 contrast (below the 4.5:1 AA threshold for
-  // normal text); this shade clears ~4.8:1 while staying in the same hue.
-  static const terracotta = Color(0xFFA84A26);
-  static const terracottaLight = Color(0xFFE0875C);
+  // Primary — chocolate brown. CTAs, FAB, primary buttons.
+  static const chocolate = Color(0xFF5A3B2C);
+  static const chocolateLight = Color(0xFFA17E67);
 
-  // Secondary — dusty slate blue. Secondary actions, nav rail selection.
-  static const dustyBlue = Color(0xFF5B7C99);
-  static const dustyBlueLight = Color(0xFF8FA8BD);
+  // Secondary — denim blue. Secondary actions, nav rail selection.
+  static const denim = Color(0xFF2F3E56);
+  static const denimLight = Color(0xFF6E87B0);
 
-  // Tertiary — muted gold. V-rating badge, sent badge. Nowhere else.
-  static const mutedGold = Color(0xFFD9A544);
-  static const mutedGoldLight = Color(0xFFE8C579);
+  // Tertiary — warm cocoa tan. V-rating badge, sent badge. Nowhere else.
+  static const cocoaTan = Color(0xFFB59986);
+  static const cocoaTanLight = Color(0xFFCCB9AC);
 
-  // Error — deep brick red. Exclusively archive/delete actions.
+  // Error — deep brick red, kept from the prior palette: the new palette
+  // has no red, and delete/archive actions need a clear danger signal.
   static const brickRed = Color(0xFF9C3B2E);
   static const brickRedLight = Color(0xFFC46B5C);
 
-  // Highlight — blush / dusty rose. Cards, badges, subtle containers.
-  static const dustyRose = Color(0xFFD98673);
-  static const dustyRoseDark = Color(0xFF4A332E);
+  // Highlight — soft cocoa blush. Cards, badges, subtle containers.
+  static const highlight = Color(0xFFCFC4BD);
+  static const highlightDark = Color(0xFF38251B);
+
+  // Pre-blended (opaque) surface containers for the light theme. Material 3
+  // widgets like DatePickerDialog paint their background directly from
+  // surfaceContainer/surfaceContainerHigh, so these must be solid colors —
+  // an alpha-blended `highlight` here made system dialogs read as
+  // translucent, letting the page underneath bleed through.
+  static const surfaceContainer = Color(0xFFE1D9D0);
+  static const surfaceContainerHigh = Color(0xFFDFD6CE);
 
   // Surfaces
-  static const cream = Color(0xFFF3E9D8);
-  static const charcoalBrown = Color(0xFF2A211C);
-  static const charcoalBrownLight = Color(0xFF3A2E27);
+  static const cream = Color(0xFFE7E0D7);
+  static const espresso = Color(0xFF2A1A14);
+  static const espressoLight = Color(0xFF422920);
 }

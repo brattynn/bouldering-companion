@@ -7,8 +7,10 @@ import '../../../core/db/app_database.dart';
 import '../../../core/db/database_provider.dart';
 import '../../../core/services/image_storage_service.dart';
 import '../../../core/utils/date_formatting.dart';
+import '../../../core/utils/duration_formatting.dart';
 import '../../../core/widgets/archived_badge.dart';
 import '../../../core/widgets/backup_settings_button.dart';
+import '../../../core/widgets/duration_edit_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/log_entry_edit_dialog.dart';
 import '../../../core/widgets/v_rating_badge.dart';
@@ -24,6 +26,7 @@ class LogVisitScreen extends ConsumerStatefulWidget {
 
 class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
   DateTime _selectedDate = _today();
+  int? _durationMinutes;
   final Map<int, LogEntryEditResult> _draft = {};
   bool _saving = false;
 
@@ -43,6 +46,15 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
     setState(() {
       _selectedDate = DateTime(picked.year, picked.month, picked.day);
     });
+  }
+
+  Future<void> _pickDuration() async {
+    final result = await showDurationEditDialog(
+      context,
+      initialMinutes: _durationMinutes ?? 0,
+    );
+    if (result == null) return;
+    setState(() => _durationMinutes = result);
   }
 
   Future<void> _editRoute(Route route) async {
@@ -76,6 +88,7 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
     final db = ref.read(appDatabaseProvider);
     await db.visitsDao.logVisit(
       date: _selectedDate,
+      durationMinutes: _durationMinutes,
       routeLogs: [
         for (final entry in _draft.entries)
           VisitRouteLogsCompanion.insert(
@@ -92,6 +105,7 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
     setState(() {
       _draft.clear();
       _selectedDate = _today();
+      _durationMinutes = null;
       _saving = false;
     });
 
@@ -104,6 +118,20 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
   Widget build(BuildContext context) {
     final routesAsync = ref.watch(routesListProvider);
     final activeVisitAsync = ref.watch(activeVisitProvider);
+    final baseTextTheme = Theme.of(context).textTheme;
+    // Bumped up from the Material defaults per user feedback that this
+    // screen's text read too small.
+    final textTheme = baseTextTheme.copyWith(
+      titleSmall: baseTextTheme.titleSmall?.copyWith(
+        fontSize: (baseTextTheme.titleSmall?.fontSize ?? 14) + 2,
+      ),
+      titleMedium: baseTextTheme.bodyLarge?.copyWith(
+        fontSize: (baseTextTheme.bodyLarge?.fontSize ?? 16) + 2,
+      ),
+      bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+        fontSize: (baseTextTheme.bodyMedium?.fontSize ?? 14) + 2,
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -114,7 +142,7 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
         children: [
           activeVisitAsync.when(
             data: (active) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: FilledButton.icon(
                 onPressed: () => _startOrContinueVisit(active),
                 icon: Icon(active == null ? Icons.play_arrow : Icons.terrain),
@@ -130,21 +158,41 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
           ),
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: Text(
               'Or log a past visit:',
-              style: Theme.of(context).textTheme.labelMedium,
+              style: textTheme.titleSmall,
             ),
           ),
           ListTile(
+            dense: true,
             leading: const Icon(Icons.calendar_today_outlined),
-            title: Text(formatDate(_selectedDate)),
-            subtitle: const Text('Visit date'),
+            title: Text(formatDate(_selectedDate), style: textTheme.titleMedium),
+            subtitle: Text('Visit date', style: textTheme.bodyMedium),
             trailing: TextButton(
               onPressed: _pickDate,
-              child: const Text('Change'),
+              child: Text('Change', style: textTheme.titleSmall),
             ),
             onTap: _pickDate,
+          ),
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text(
+              _durationMinutes != null
+                  ? formatDurationMinutes(_durationMinutes!)
+                  : 'Not set',
+              style: textTheme.titleMedium,
+            ),
+            subtitle: Text('Visit duration (optional)', style: textTheme.bodyMedium),
+            trailing: TextButton(
+              onPressed: _pickDuration,
+              child: Text(
+                _durationMinutes != null ? 'Change' : 'Add',
+                style: textTheme.titleSmall,
+              ),
+            ),
+            onTap: _pickDuration,
           ),
           const Divider(height: 1),
           Expanded(

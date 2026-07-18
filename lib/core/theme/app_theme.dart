@@ -7,36 +7,36 @@ class AppTheme {
 
   static ThemeData light() {
     final colorScheme = ColorScheme.light(
-      primary: AppColors.terracotta,
+      primary: AppColors.chocolate,
       onPrimary: AppColors.cream,
-      secondary: AppColors.dustyBlue,
+      secondary: AppColors.denim,
       onSecondary: AppColors.cream,
-      tertiary: AppColors.mutedGold,
-      onTertiary: AppColors.charcoalBrown,
+      tertiary: AppColors.cocoaTan,
+      onTertiary: AppColors.espresso,
       error: AppColors.brickRed,
       onError: AppColors.cream,
       surface: AppColors.cream,
-      onSurface: AppColors.charcoalBrown,
-      surfaceContainer: AppColors.dustyRose.withValues(alpha: 0.25),
-      surfaceContainerHigh: AppColors.dustyRose.withValues(alpha: 0.35),
+      onSurface: AppColors.espresso,
+      surfaceContainer: AppColors.surfaceContainer,
+      surfaceContainerHigh: AppColors.surfaceContainerHigh,
     );
     return _themeFrom(colorScheme);
   }
 
   static ThemeData dark() {
     final colorScheme = ColorScheme.dark(
-      primary: AppColors.terracottaLight,
-      onPrimary: AppColors.charcoalBrown,
-      secondary: AppColors.dustyBlueLight,
-      onSecondary: AppColors.charcoalBrown,
-      tertiary: AppColors.mutedGoldLight,
-      onTertiary: AppColors.charcoalBrown,
+      primary: AppColors.chocolateLight,
+      onPrimary: AppColors.espresso,
+      secondary: AppColors.denimLight,
+      onSecondary: AppColors.espresso,
+      tertiary: AppColors.cocoaTanLight,
+      onTertiary: AppColors.espresso,
       error: AppColors.brickRedLight,
-      onError: AppColors.charcoalBrown,
-      surface: AppColors.charcoalBrown,
+      onError: AppColors.espresso,
+      surface: AppColors.espresso,
       onSurface: AppColors.cream,
-      surfaceContainer: AppColors.charcoalBrownLight,
-      surfaceContainerHigh: AppColors.dustyRoseDark,
+      surfaceContainer: AppColors.espressoLight,
+      surfaceContainerHigh: AppColors.highlightDark,
     );
     return _themeFrom(colorScheme);
   }

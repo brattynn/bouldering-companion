@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:drift/drift.dart' show Value;
 
+import 'dart:async';
+
 import '../../../core/db/app_database.dart';
 import '../../../core/db/daos/visits_dao.dart';
 import '../../../core/db/database_provider.dart';
 import '../../../core/utils/date_formatting.dart';
+import '../../../core/utils/duration_formatting.dart';
 import '../../../core/widgets/archived_badge.dart';
 import '../../../core/widgets/confirm_delete_dialog.dart';
+import '../../../core/widgets/duration_edit_dialog.dart';
 import '../../../core/widgets/log_entry_edit_dialog.dart';
 import '../../../core/widgets/v_rating_badge.dart';
 import '../application/visits_providers.dart';
@@ -83,21 +87,27 @@ class VisitDetailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _finishVisit(BuildContext context, WidgetRef ref) async {
-    await ref.read(appDatabaseProvider).visitsDao.finalizeVisit(visitId);
+  Future<void> _finishVisit(BuildContext context, WidgetRef ref, Visit visit) async {
+    final elapsed = DateTime.now().difference(visit.date).inMinutes;
+    final clamped = elapsed.clamp(0, maxVisitDurationMinutes);
+    await ref
+        .read(appDatabaseProvider)
+        .visitsDao
+        .finalizeVisit(visitId, durationMinutes: clamped);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visitAsync = ref.watch(visitProvider(visitId));
+    final currentVisit = visitAsync.value;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Visit'),
         actions: [
-          if (visitAsync.value?.isActive ?? false)
+          if (currentVisit?.isActive ?? false)
             TextButton(
-              onPressed: () => _finishVisit(context, ref),
+              onPressed: () => _finishVisit(context, ref, currentVisit!),
               child: const Text('Finish Visit'),
             ),
           IconButton(
@@ -128,15 +138,58 @@ class VisitDetailScreen extends ConsumerWidget {
   }
 }
 
-class _VisitDetailBody extends ConsumerWidget {
+class _VisitDetailBody extends ConsumerStatefulWidget {
   const _VisitDetailBody({required this.visit});
 
   final Visit visit;
 
+  @override
+  ConsumerState<_VisitDetailBody> createState() => _VisitDetailBodyState();
+}
+
+class _VisitDetailBodyState extends ConsumerState<_VisitDetailBody> {
+  Timer? _ticker;
+  Duration _elapsed = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _VisitDetailBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncTicker();
+  }
+
+  static const _maxElapsed = Duration(minutes: maxVisitDurationMinutes);
+
+  void _syncTicker() {
+    if (widget.visit.isActive) {
+      _elapsed = DateTime.now().difference(widget.visit.date);
+      if (_elapsed >= _maxElapsed) _elapsed = _maxElapsed;
+      _ticker ??= Timer.periodic(const Duration(seconds: 1), (timer) {
+        final next = DateTime.now().difference(widget.visit.date);
+        setState(() => _elapsed = next >= _maxElapsed ? _maxElapsed : next);
+        if (next >= _maxElapsed) timer.cancel();
+      });
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
   Future<void> _changeDate(BuildContext context, WidgetRef ref) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: visit.date,
+      initialDate: widget.visit.date,
       firstDate: DateTime(2000),
       lastDate: DateTime.now().add(const Duration(days: 1)),
     );
@@ -144,11 +197,24 @@ class _VisitDetailBody extends ConsumerWidget {
     await ref
         .read(appDatabaseProvider)
         .visitsDao
-        .updateVisitDate(visit.id, DateTime(picked.year, picked.month, picked.day));
+        .updateVisitDate(widget.visit.id, DateTime(picked.year, picked.month, picked.day));
+  }
+
+  Future<void> _changeDuration(BuildContext context, WidgetRef ref) async {
+    final result = await showDurationEditDialog(
+      context,
+      initialMinutes: widget.visit.durationMinutes ?? 0,
+    );
+    if (result == null) return;
+    await ref
+        .read(appDatabaseProvider)
+        .visitsDao
+        .updateVisitDuration(widget.visit.id, result);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final visit = widget.visit;
     final logsAsync = ref.watch(visitLogsProvider(visit.id));
 
     return ListView(
@@ -164,6 +230,33 @@ class _VisitDetailBody extends ConsumerWidget {
             child: const Text('Change'),
           ),
         ),
+        if (visit.isActive)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text(
+              formatStopwatch(_elapsed),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            subtitle: const Text('Timer running'),
+          )
+        else
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text(
+              visit.durationMinutes != null
+                  ? formatDurationMinutes(visit.durationMinutes!)
+                  : 'Not set',
+            ),
+            subtitle: const Text('Duration'),
+            trailing: TextButton(
+              onPressed: () => _changeDuration(context, ref),
+              child: Text(visit.durationMinutes != null ? 'Change' : 'Add'),
+            ),
+          ),
         const Divider(),
         Text('Routes logged', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),

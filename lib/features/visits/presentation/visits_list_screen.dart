@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart' hide Route;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/db/database_provider.dart';
 import '../../../core/utils/date_formatting.dart';
+import '../../../core/utils/duration_formatting.dart';
 import '../../../core/widgets/backup_settings_button.dart';
+import '../../../core/widgets/confirm_delete_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../application/visits_providers.dart';
 
@@ -22,6 +26,7 @@ class VisitsListScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          const _TotalClimbTimeCard(),
           const _CountHeader(),
           Expanded(
             child: visitsAsync.when(
@@ -40,6 +45,50 @@ class VisitsListScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TotalClimbTimeCard extends ConsumerWidget {
+  const _TotalClimbTimeCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final totalMinutes = ref.watch(totalClimbTimeProvider);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(Icons.timer_outlined, color: scheme.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    totalMinutes.maybeWhen(
+                      data: (v) => formatDurationMinutes(v),
+                      orElse: () => '—',
+                    ),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  Text(
+                    'Total Climb Time',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -141,63 +190,97 @@ class _VisitSummaryCard extends ConsumerWidget {
   final Visit visit;
   final VoidCallback onTap;
 
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showConfirmDeleteDialog(
+      context,
+      title: 'Delete this visit?',
+      message:
+          'Removes this visit and all of its logged routes. This cannot be undone.',
+    );
+    if (!confirmed) return;
+    await ref.read(appDatabaseProvider).visitsDao.deleteVisit(visit.id);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final logsAsync = ref.watch(visitLogsProvider(visit.id));
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
-      child: ListTile(
-        onTap: onTap,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(formatDate(visit.date)),
-            if (visit.isActive) ...[
-              const SizedBox(width: 8),
-              Chip(
-                label: const Text('In progress'),
-                visualDensity: VisualDensity.compact,
-                labelStyle: TextStyle(color: scheme.onPrimaryContainer),
-                backgroundColor: scheme.primaryContainer,
-              ),
-            ],
-          ],
-        ),
-        subtitle: logsAsync.when(
-          data: (logs) => Text(
-            '${logs.length} route${logs.length == 1 ? '' : 's'} logged',
+    return Slidable(
+      key: ValueKey(visit.id),
+      endActionPane: ActionPane(
+        motion: const DrawerMotion(),
+        extentRatio: 0.5,
+        children: [
+          SlidableAction(
+            onPressed: (_) => onTap(),
+            backgroundColor: scheme.secondary,
+            foregroundColor: scheme.onSecondary,
+            icon: Icons.edit_outlined,
+            label: 'Edit',
           ),
-          loading: () => const Text('Loading…'),
-          error: (_, _) => const SizedBox.shrink(),
-        ),
-        trailing: logsAsync.maybeWhen(
-          data: (logs) {
-            if (logs.isEmpty) return const SizedBox.shrink();
-            final sends = logs.fold<int>(0, (sum, e) => sum + e.log.sends);
-            final fails = logs.fold<int>(0, (sum, e) => sum + e.log.fails);
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$sends',
-                  style: TextStyle(
-                    color: scheme.tertiary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(' / ', style: TextStyle(color: scheme.onSurfaceVariant)),
-                Text(
-                  '$fails',
-                  style: TextStyle(
-                    color: scheme.error,
-                    fontWeight: FontWeight.bold,
-                  ),
+          SlidableAction(
+            onPressed: (_) => _delete(context, ref),
+            backgroundColor: scheme.error,
+            foregroundColor: scheme.onError,
+            icon: Icons.delete_outline,
+            label: 'Delete',
+          ),
+        ],
+      ),
+      child: Card(
+        child: ListTile(
+          onTap: onTap,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(formatDate(visit.date)),
+              if (visit.isActive) ...[
+                const SizedBox(width: 8),
+                Chip(
+                  label: const Text('In progress'),
+                  visualDensity: VisualDensity.compact,
+                  labelStyle: TextStyle(color: scheme.onPrimaryContainer),
+                  backgroundColor: scheme.primaryContainer,
                 ),
               ],
-            );
-          },
-          orElse: () => const SizedBox.shrink(),
+            ],
+          ),
+          subtitle: logsAsync.when(
+            data: (logs) => Text(
+              '${logs.length} route${logs.length == 1 ? '' : 's'} logged',
+            ),
+            loading: () => const Text('Loading…'),
+            error: (_, _) => const SizedBox.shrink(),
+          ),
+          trailing: logsAsync.maybeWhen(
+            data: (logs) {
+              if (logs.isEmpty) return const SizedBox.shrink();
+              final sends = logs.fold<int>(0, (sum, e) => sum + e.log.sends);
+              final fails = logs.fold<int>(0, (sum, e) => sum + e.log.fails);
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$sends',
+                    style: TextStyle(
+                      color: scheme.tertiary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(' / ', style: TextStyle(color: scheme.onSurfaceVariant)),
+                  Text(
+                    '$fails',
+                    style: TextStyle(
+                      color: scheme.error,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              );
+            },
+            orElse: () => const SizedBox.shrink(),
+          ),
         ),
       ),
     );

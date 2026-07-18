@@ -6,6 +6,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// A visit's live timer ticks every second, which means the screen never
+/// stops scheduling frames while it's on-screen — pumpAndSettle would spin
+/// forever waiting for "no more frames". This drains async gaps (DB
+/// round-trips, route transitions) with small bounded pumps instead.
+Future<void> _pumpBounded(
+  WidgetTester tester, {
+  int times = 20,
+  Duration step = const Duration(milliseconds: 50),
+}) async {
+  for (var i = 0; i < times; i++) {
+    await tester.pump(step);
+  }
+}
+
 void main() {
   testWidgets(
     'start a visit, add a route live, finalize, then keep editing it',
@@ -37,21 +51,23 @@ void main() {
       expect(find.text('Start Visit'), findsOneWidget);
 
       await tester.tap(find.text('Start Visit'));
-      await tester.pumpAndSettle();
+      await _pumpBounded(tester);
 
       // Now on the visit detail screen for the freshly-started visit.
       expect(find.text('In progress'), findsOneWidget);
       expect(find.text('Finish Visit'), findsOneWidget);
+      expect(find.text('Timer running'), findsOneWidget);
       expect(
         find.text('No routes logged for this visit yet. Tap + to add one.'),
         findsOneWidget,
       );
 
-      // Add a route live.
+      // Add a route live. Still on the active (ticking) visit screen, so
+      // bounded pumps instead of pumpAndSettle here too.
       await tester.tap(find.byTooltip('Add route'));
-      await tester.pumpAndSettle();
+      await _pumpBounded(tester);
       await tester.tap(find.text('Orange Traverse'));
-      await tester.pumpAndSettle();
+      await _pumpBounded(tester);
 
       final sendsPlus = find.descendant(
         of: find.byKey(const Key('sends_stepper')),
@@ -60,7 +76,7 @@ void main() {
       await tester.tap(sendsPlus);
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
+      await _pumpBounded(tester);
 
       expect(find.text('Orange Traverse'), findsOneWidget);
       expect(find.text('1 sends'), findsOneWidget);

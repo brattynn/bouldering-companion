@@ -74,8 +74,10 @@ class _LogEntryEditDialogState extends State<_LogEntryEditDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              spacing: 16,
+              runSpacing: 8,
               children: [
                 CountStepper(
                   key: const Key('sends_stepper'),

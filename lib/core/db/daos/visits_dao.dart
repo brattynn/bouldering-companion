@@ -33,6 +33,15 @@ class VisitsDao extends DatabaseAccessor<AppDatabase> with _$VisitsDaoMixin {
     )..where((v) => v.id.equals(id))).watchSingleOrNull();
   }
 
+  /// Sum of all finalized/manually-logged visits' saved durations. A
+  /// currently-ticking active visit has no [Visit.durationMinutes] yet
+  /// (that's only written on finalize), so it's naturally excluded.
+  Stream<int> watchTotalClimbTimeMinutes() {
+    final totalExp = visits.durationMinutes.sum();
+    final query = selectOnly(visits)..addColumns([totalExp]);
+    return query.watchSingle().map((row) => row.read(totalExp) ?? 0);
+  }
+
   Stream<int> watchVisitCountAllTime() {
     final countExp = visits.id.count();
     final query = selectOnly(visits)..addColumns([countExp]);
@@ -64,11 +73,16 @@ class VisitsDao extends DatabaseAccessor<AppDatabase> with _$VisitsDaoMixin {
   Future<int> logVisit({
     required DateTime date,
     String? notes,
+    int? durationMinutes,
     required List<VisitRouteLogsCompanion> routeLogs,
   }) {
     return transaction(() async {
       final visitId = await into(visits).insert(
-        VisitsCompanion.insert(date: date, notes: Value(notes)),
+        VisitsCompanion.insert(
+          date: date,
+          notes: Value(notes),
+          durationMinutes: Value(durationMinutes),
+        ),
       );
       for (final logEntry in routeLogs) {
         await into(
@@ -98,11 +112,26 @@ class VisitsDao extends DatabaseAccessor<AppDatabase> with _$VisitsDaoMixin {
     );
   }
 
-  /// Marks a visit as finished. The visit and its logged routes remain
-  /// fully editable afterward — this only affects the "in progress" UI state.
-  Future<bool> finalizeVisit(int id) {
+  /// Marks a visit as finished and saves its elapsed session length. The
+  /// visit, its duration, and its logged routes all remain fully editable
+  /// afterward — this only affects the "in progress" UI state.
+  Future<bool> finalizeVisit(int id, {required int durationMinutes}) {
     return (update(visits)..where((v) => v.id.equals(id)))
-        .write(const VisitsCompanion(isActive: Value(false)))
+        .write(
+          VisitsCompanion(
+            isActive: const Value(false),
+            durationMinutes: Value(durationMinutes),
+          ),
+        )
+        .then((rows) => rows > 0);
+  }
+
+  /// Sets or clears a visit's saved duration — used both to fix up a live
+  /// timer someone forgot to stop and to add a duration to a visit that was
+  /// logged manually (never went through [startVisit]/[finalizeVisit]).
+  Future<bool> updateVisitDuration(int id, int? durationMinutes) {
+    return (update(visits)..where((v) => v.id.equals(id)))
+        .write(VisitsCompanion(durationMinutes: Value(durationMinutes)))
         .then((rows) => rows > 0);
   }
 

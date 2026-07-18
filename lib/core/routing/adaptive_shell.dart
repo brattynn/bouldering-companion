@@ -26,6 +26,16 @@ class AdaptiveShell extends StatelessWidget {
     );
   }
 
+  void _onHorizontalDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    // Require a deliberate swipe so it doesn't fire on small scroll drags.
+    if (velocity.abs() < 200) return;
+    final currentIndex = navigationShell.currentIndex;
+    final newIndex = velocity < 0 ? currentIndex + 1 : currentIndex - 1;
+    if (newIndex < 0 || newIndex >= _destinations.length) return;
+    _onDestinationSelected(newIndex);
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -54,7 +64,10 @@ class AdaptiveShell extends StatelessWidget {
           );
         }
         return Scaffold(
-          body: navigationShell,
+          body: GestureDetector(
+            onHorizontalDragEnd: _onHorizontalDragEnd,
+            child: navigationShell,
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: _onDestinationSelected,

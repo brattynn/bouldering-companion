@@ -28,7 +28,7 @@ void main() {
     final context = tester.element(find.byType(Scaffold).first);
     final theme = Theme.of(context);
     expect(theme.brightness, Brightness.dark);
-    expect(theme.colorScheme.surface, AppColors.charcoalBrown);
+    expect(theme.colorScheme.surface, AppColors.espresso);
 
     for (final tabLabel in ['Routes', 'Visits', 'Membership', 'Log Visit']) {
       await tester.tap(find.text(tabLabel));
