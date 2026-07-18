@@ -21,7 +21,7 @@ class QrSlotsDao extends DatabaseAccessor<AppDatabase>
   Future<void> updateSlot({
     required int slotIndex,
     String? memberName,
-    String? imagePath,
+    Value<String?> imagePath = const Value.absent(),
   }) {
     return (update(qrCodeSlots)..where((s) => s.slotIndex.equals(slotIndex)))
         .write(
@@ -29,7 +29,7 @@ class QrSlotsDao extends DatabaseAccessor<AppDatabase>
         memberName: memberName != null
             ? Value(memberName)
             : const Value.absent(),
-        imagePath: Value(imagePath),
+        imagePath: imagePath,
         updatedAt: Value(DateTime.now()),
       ),
     );

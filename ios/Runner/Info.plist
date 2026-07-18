@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Bouldering Companion uses the camera to take photos of routes.</string>
+	<string>Bouldering Companion uses the camera to take photos of climbing routes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Bouldering Companion uses your photo library to attach route and QR code images.</string>
 	<key>UIApplicationSceneManifest</key>

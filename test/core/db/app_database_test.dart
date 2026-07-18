@@ -92,7 +92,7 @@ void main() {
     await db.qrSlotsDao.updateSlot(
       slotIndex: 1,
       memberName: 'Alex',
-      imagePath: 'qr_1.png',
+      imagePath: const Value('qr_1.png'),
     );
 
     final slots = await db.qrSlotsDao.watchAllSlots().first;

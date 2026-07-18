@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -7,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/db/app_database.dart';
 import '../../../../core/db/database_provider.dart';
 import '../../../../core/services/image_storage_service.dart';
+import '../../../../core/widgets/confirm_delete_dialog.dart';
 
 /// A single membership QR slot (one of 6, fixed). Uploading a new image
 /// overwrites the previous one for this slot, deleting the old file.
@@ -50,7 +52,41 @@ class _QrSlotCardState extends ConsumerState<QrSlotCard> {
     await ref
         .read(appDatabaseProvider)
         .qrSlotsDao
-        .updateSlot(slotIndex: widget.slot.slotIndex, imagePath: newPath);
+        .updateSlot(
+          slotIndex: widget.slot.slotIndex,
+          imagePath: Value(newPath),
+        );
+  }
+
+  Future<void> _deleteImage() async {
+    final confirmed = await showConfirmDeleteDialog(
+      context,
+      title: 'Remove QR code?',
+      message: 'This deletes the image for this slot.',
+    );
+    if (!confirmed) return;
+
+    final oldPath = widget.slot.imagePath;
+    await ref.read(imageStorageServiceProvider).deleteImage(oldPath);
+    await ref
+        .read(appDatabaseProvider)
+        .qrSlotsDao
+        .updateSlot(
+          slotIndex: widget.slot.slotIndex,
+          imagePath: const Value(null),
+        );
+  }
+
+  void _viewImage(String dirPath, String imagePath) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.all(24),
+        child: InteractiveViewer(
+          child: Image.file(resolveImageFile(dirPath, imagePath)),
+        ),
+      ),
+    );
   }
 
   void _saveName() {
@@ -75,7 +111,13 @@ class _QrSlotCardState extends ConsumerState<QrSlotCard> {
         children: [
           Expanded(
             child: GestureDetector(
-              onTap: _pickImage,
+              onTap: imagePath == null
+                  ? _pickImage
+                  : () {
+                      final dirPath = dirAsync.value;
+                      if (dirPath != null) _viewImage(dirPath, imagePath);
+                    },
+              onLongPress: imagePath == null ? null : _deleteImage,
               child: SizedBox(
                 width: double.infinity,
                 child: imagePath == null
