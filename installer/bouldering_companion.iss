@@ -7,7 +7,7 @@
 ; Output: installer\output\BoulderingCompanion-Setup-<version>.exe
 
 #define MyAppName "Bouldering Companion"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "brattynn"
 #define MyAppExeName "bouldering_companion.exe"
 #define MyReleaseDir "..\build\windows\x64\runner\Release"
